@@ -6,19 +6,18 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+find_package(OpenGL REQUIRED)
+
 file(GLOB_RECURSE SRC_FILES CONFIGURE_DEPENDS
   src/*.c
   src/*.h
 )
 
-if(NOT MSVC)
-  add_compile_options(-ffunction-sections -fdata-sections)
-endif()
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
 include(FetchContent)
 include(cmake/SDL3.cmake)
-
-FetchContent_MakeAvailable(SDL3)
+include(cmake/glad.cmake)
 
 add_executable(${PROJECT_NAME} ${SRC_FILES})
 
@@ -28,12 +27,6 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   SDL3::SDL3
+  glad_gl_core_43
+  OpenGL::GL
 )
-
-if(MSVC)
-  target_link_options(${PROJECT_NAME} PRIVATE /OPT:REF /OPT:ICF)
-elseif(APPLE)
-  target_link_options(${PROJECT_NAME} PRIVATE -Wl,-dead_strip)
-else()
-  target_link_options(${PROJECT_NAME} PRIVATE -Wl,--gc-sections)
-endif()

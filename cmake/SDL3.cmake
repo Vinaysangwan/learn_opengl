@@ -1,4 +1,3 @@
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
 set(SDL_STATIC        ON  CACHE BOOL "" FORCE)
 set(SDL_SHARED        OFF CACHE BOOL "" FORCE)
@@ -14,3 +13,5 @@ FetchContent_Declare(
   GIT_TAG         release-3.4.20
   GIT_SHALLOW     TRUE
 )
+
+FetchContent_MakeAvailable(SDL3)
