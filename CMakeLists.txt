@@ -15,7 +15,6 @@ file(GLOB_RECURSE SRC_FILES CONFIGURE_DEPENDS
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
-include(FetchContent)
 include(cmake/SDL3.cmake)
 include(cmake/glad.cmake)
 

@@ -1,3 +1,4 @@
+include(FetchContent)
 
 set(SDL_STATIC        ON  CACHE BOOL "" FORCE)
 set(SDL_SHARED        OFF CACHE BOOL "" FORCE)
