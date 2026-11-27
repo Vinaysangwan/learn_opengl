@@ -1,7 +1,6 @@
 #version 430 core
 
 // Inputs
-layout (location = 0) in vec3 in_color;
 
 // Outputs
 layout (location = 0) out vec4 out_color;
@@ -10,5 +9,5 @@ layout (location = 0) out vec4 out_color;
 
 void main()
 {
-  out_color = vec4(in_color, 1.0);
+  out_color = vec4(1.0, 0.5, 0.2, 1.0);
 }

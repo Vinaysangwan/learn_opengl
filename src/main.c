@@ -150,14 +150,16 @@ int main()
   glDeleteShader(frag_id);
 
   float vertices[] = {
-        // Pos                  // Color
-    -0.5f , 0.5f , 0.0f,      1.0f, 0.0f, 0.0f,
-    -0.5f , -0.5f, 0.0f,      1.0f, 1.0f, 0.0f,
-     0.5f , 0.5f , 0.0f,      0.0f, 1.0f, 0.0f,
+        // Pos          
+    -0.5f , 0.5f , 0.0f,
+    -0.5f , -0.5f, 0.0f,
+     0.5f , -0.5f, 0.0f,
+     0.5f , 0.5f , 0.0f,
+  };
 
-     0.5f , 0.5f , 0.0f,      0.0f, 1.0f, 0.0f,
-    -0.5f , -0.5f, 0.0f,      1.0f, 1.0f, 0.0f,
-     0.5f , -0.5f, 0.0f,      0.0f, 0.0f, 1.0f,
+  unsigned int indices[] = {
+    0, 1, 3,
+    3, 1, 2
   };
 
   GLuint vao;
@@ -169,19 +171,20 @@ int main()
   glBindBuffer(GL_ARRAY_BUFFER, vbo);
   glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
-  // glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
   glEnableVertexAttribArray(0);
 
-  // glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
-  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
-  glEnableVertexAttribArray(1);
+  GLuint ebo;
+  glGenBuffers(1, &ebo);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+  glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
   glBindVertexArray(0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
   glDeleteBuffers(1, &vbo);
 
   // main loop
+  bool line_mode = false;
   bool running = true;
   while(running)
   {
@@ -204,6 +207,11 @@ int main()
         {
           running = false;
         }
+        else if (event.key.key == SDLK_SPACE)
+        {
+          line_mode = !line_mode;
+          glPolygonMode(GL_FRONT_AND_BACK, line_mode ? GL_LINE : GL_FILL);
+        }
       }
     }
 
@@ -212,7 +220,7 @@ int main()
 
     glUseProgram(program_id);
     glBindVertexArray(vao);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glDrawElements(GL_TRIANGLES, sizeof(indices) / sizeof(unsigned int), GL_UNSIGNED_INT, NULL);
     glBindVertexArray(0);
     glUseProgram(0);
 
