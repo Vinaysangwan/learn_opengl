@@ -13,6 +13,7 @@ FetchContent_Declare(
   GIT_REPOSITORY  https://github.com/libsdl-org/SDL.git
   GIT_TAG         release-3.4.20
   GIT_SHALLOW     TRUE
+  OVERRIDE_FIND_PACKAGE
 )
 
 FetchContent_MakeAvailable(SDL3)

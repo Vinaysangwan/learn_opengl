@@ -15,8 +15,9 @@ file(GLOB_RECURSE SRC_FILES CONFIGURE_DEPENDS
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
-include(cmake/SDL3.cmake)
 include(cmake/glad.cmake)
+include(cmake/SDL3.cmake)
+include(cmake/SDL_image.cmake)
 
 add_executable(${PROJECT_NAME} ${SRC_FILES})
 
@@ -25,7 +26,8 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  SDL3::SDL3
   glad_gl_core_43
   OpenGL::GL
+  SDL3::SDL3
+  SDL3_image::SDL3_image
 )
