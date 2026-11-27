@@ -1,9 +1,12 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
+
 #include <SDL3/SDL.h>
 #include <glad/gl.h>
 
 #include "utils.h"
+#include "shader.h"
 
 #define WINDOW_WIDTH 1200
 #define WINDOW_HEIGHT 720
@@ -25,6 +28,7 @@ void GLAD_API_PTR gl_debug_callback(GLenum source, GLenum type, GLuint id, GLenu
 
 int main()
 {
+  // init sdl
   if (!SDL_Init(SDL_INIT_VIDEO))
   {
     printf("Failed to Init SDL: %s\n", SDL_GetError());
@@ -36,6 +40,7 @@ int main()
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG);
 
+  // create window
   SDL_Window* window = SDL_CreateWindow(
     "Learn OpenGL", 
     WINDOW_WIDTH, 
@@ -59,6 +64,7 @@ int main()
   }
   // SDL_GL_SetSwapInterval(1);
 
+  // init glad
   if (!gladLoadGL((GLADloadfunc)SDL_GL_GetProcAddress))
   {
     printf("Failed to Load OpenGL\n");
@@ -68,6 +74,8 @@ int main()
     return -1;
   }
   glViewport(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
+
+  // gl enable
 
   // enable opengl debug flag
   {
@@ -82,72 +90,8 @@ int main()
 
   SDL_ShowWindow(window);
 
-  // create vertex and fragment shader
-  const char* vert_source_code = read_file("assets/shaders/shader.vert");
-  const char* frag_source_code = read_file("assets/shaders/shader.frag");
-  if (!vert_source_code || !frag_source_code)
-  {
-    return -1;
-  }
-
-  // printf("Vertex Code: %s\n", vert_source_code);
-  // printf("Fragment Code: %s\n", frag_source_code);
-
-  GLuint vert_id = glCreateShader(GL_VERTEX_SHADER);
-  glShaderSource(vert_id, 1, &vert_source_code, NULL);
-  free((void *)vert_source_code);
-
-  glCompileShader(vert_id);
-  {
-    int success = 0;
-    glGetShaderiv(vert_id, GL_COMPILE_STATUS, &success);
-    if (!success)
-    {
-      char info_log[1024] = {0};
-      glGetShaderInfoLog(vert_id, 1024, NULL, info_log);
-      printf("Failed to Compile Vertex Shader: %s\n", info_log);
-      return -1;
-    }
-  }
-
-  GLuint frag_id = glCreateShader(GL_FRAGMENT_SHADER);
-  glShaderSource(frag_id, 1, &frag_source_code, NULL);
-  free((void *)frag_source_code);
-
-  glCompileShader(frag_id);
-  {
-    int success = 0;
-    glGetShaderiv(frag_id, GL_COMPILE_STATUS, &success);
-    if (!success)
-    {
-      char info_log[1024] = {0};
-      glGetShaderInfoLog(frag_id, 1024, NULL, info_log);
-      printf("Failed to Compile fragment Shader: %s\n", info_log);
-      return -1;
-    }
-  }
-
-  GLuint program_id = glCreateProgram();
-  glAttachShader(program_id, vert_id);
-  glAttachShader(program_id, frag_id);
-  glLinkProgram(program_id);
-  {
-    int success = 0;
-    
-    glGetProgramiv(program_id, GL_LINK_STATUS, &success);
-    if (!success)
-    {
-      char info_log[1024] = {0};
-      glGetProgramInfoLog(frag_id, 1024, NULL, info_log);
-      printf("Failed to Link Program: %s\n", info_log);
-      return -1;
-    }
-  }
-
-  glDetachShader(program_id, vert_id);
-  glDetachShader(program_id, frag_id);
-  glDeleteShader(vert_id);
-  glDeleteShader(frag_id);
+  // init shader
+  Shader shader = shader_create("assets/shaders/shader.vs", "assets/shaders/shader.fs");
 
   float vertices[] = {
         // Pos          
@@ -167,21 +111,30 @@ int main()
   glBindVertexArray(vao);
 
   GLuint vbo;
-  glGenBuffers(1, &vbo);
-  glBindBuffer(GL_ARRAY_BUFFER, vbo);
-  glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+  {
+    glGenBuffers(1, &vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
-  glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
+    glEnableVertexAttribArray(0);
+  }
 
   GLuint ebo;
-  glGenBuffers(1, &ebo);
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
-  glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+  {
+    glGenBuffers(1, &ebo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+  }
 
   glBindVertexArray(0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
   glDeleteBuffers(1, &vbo);
+
+  // get uniform location
+  shader_use(&shader);
+  GLint uniform_color_location = shader_get_location(&shader, "u_color");
+  shader_stop();
 
   // main loop
   bool line_mode = false;
@@ -215,19 +168,29 @@ int main()
       }
     }
 
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    glUseProgram(program_id);
+    double secs = (double)SDL_GetTicks() / SDL_MS_PER_SECOND;
+    float r = (float)sin(secs) * 0.5f + 0.5f;
+    float g = (float)cos(secs) * 0.5f + 0.5f;
+
+    shader_use(&shader);
+    glUniform4f(uniform_color_location, r, g, 0.0f, 1.0f);
+    
     glBindVertexArray(vao);
     glDrawElements(GL_TRIANGLES, sizeof(indices) / sizeof(unsigned int), GL_UNSIGNED_INT, NULL);
     glBindVertexArray(0);
-    glUseProgram(0);
+    shader_stop();
 
     SDL_GL_SwapWindow(window);
   }
+
+  // cleanup
   glDeleteVertexArrays(1, &vao);
-  glDeleteProgram(program_id);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+  glDeleteBuffers(1, &ebo);
+  shader_cleanup(&shader);
 
   SDL_GL_DestroyContext(gl_context);
   SDL_DestroyWindow(window);
